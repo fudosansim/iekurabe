@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16233f">
+<meta name="format-detection" content="telephone=no">
+<title>イエくらべ（仮）｜購入 vs 賃貸＋NISA 35年シミュレーター</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316233f'/%3E%3Cpath d='M14 34 32 18l18 16v14a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M28 50V38h8v12' fill='none' stroke='%237fb2ff' stroke-width='4'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<style>
+:root{
+  --navy:#16233f; --navy-2:#2b3b60; --ink:#1c2433; --muted:#6b7588; --faint:#9aa3b3;
+  --line:#e6e9ef; --bg:#f4f6f9; --card:#fff;
+  --buy:#2f6fdb; --buy-d:#2156b5; --buy-soft:#ecf2fd;
+  --rent:#13906a; --rent-d:#0d7355; --rent-soft:#e6f5ef;
+  --risk:#d43f37; --risk-soft:#fdeeed; --gold:#b7892c;
+  --r:16px; --shadow:0 1px 2px rgba(22,35,63,.05),0 6px 20px rgba(22,35,63,.06);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  font-size:15px;line-height:1.6;padding-bottom:calc(64px + var(--safe-b))}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.wrap{max-width:480px;margin:0 auto;padding:0 14px}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ヘッダー（常時表示の結論バー） */
+.topbar{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.topbar .wrap{display:flex;align-items:center;gap:10px;height:52px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.02em;white-space:nowrap;font-size:15px}
+.brand small{font-weight:500;opacity:.6;font-size:11px}
+.mini{margin-left:auto;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap;transition:background .2s}
+.mini.buy{background:var(--buy)} .mini.rent{background:var(--rent)}
+
+section{margin-top:14px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 16px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+h2 .tag{font-size:11px;font-weight:700;color:#fff;background:var(--navy);padding:2px 8px;border-radius:999px}
+
+/* 結論ダッシュボード */
+.verdict{text-align:center;padding:22px 16px 18px;position:relative;overflow:hidden}
+.verdict::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--navy-2);transition:background .25s}
+.verdict.buy::before{background:var(--buy)} .verdict.rent::before{background:var(--rent)}
+.verdict .who{font-size:15px;font-weight:700;margin-top:6px}
+.verdict.buy .who{color:var(--buy-d)} .verdict.rent .who{color:var(--rent-d)}
+.verdict .big{font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:2px 0}
+.verdict .big small{font-size:18px;font-weight:700;margin-left:2px}
+.verdict.buy .big{color:var(--buy-d)} .verdict.rent .big{color:var(--rent-d)}
+.verdict .sub{font-size:12px;color:var(--muted)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.side{border-radius:12px;padding:12px;text-align:left}
+.side.b{background:var(--buy-soft)} .side.r{background:var(--rent-soft)}
+.side .lbl{font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:5px}
+.side.b .lbl{color:var(--buy-d)} .side.r .lbl{color:var(--rent-d)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.b{background:var(--buy)} .dot.r{background:var(--rent)}
+.side .v{font-size:22px;font-weight:800;margin-top:2px;line-height:1.25}
+.side .v small{font-size:12px;font-weight:700;margin-left:1px}
+.side .s{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px}
+.gapline{margin-top:10px;font-size:12.5px;background:#f6f7fa;border-radius:10px;padding:9px 12px;color:var(--ink)}
+.gapline b{font-weight:800}
+.nw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.nw .side .v{font-size:18px}
+
+/* スライダー */
+.slider{padding:16px 0;border-top:1px solid var(--line)}
+.slider:first-of-type{border-top:none;padding-top:8px}
+.sl-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sl-q{font-size:13.5px;font-weight:700;line-height:1.45}
+.sl-val{font-size:22px;font-weight:800;white-space:nowrap}
+.sl-val small{font-size:13px;margin-left:1px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:6px 0 0;--c:var(--navy);--p:0%}
+input[type=range]:focus{outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--c) var(--p),#e1e5ec var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#e1e5ec}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--c)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid rgba(47,111,219,.35)}
+.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:-2px}
+input[type=range].s-risk{--c:var(--risk)} input[type=range].s-nisa{--c:var(--rent)} input[type=range].s-sale{--c:var(--buy)}
+.risk-out{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.risk-box{border-radius:10px;padding:10px 12px;background:#f6f7fa;transition:background .2s}
+.risk-box .k{font-size:11px;color:var(--muted);font-weight:700}
+.risk-box .x{font-size:18px;font-weight:800;line-height:1.3;color:var(--faint)}
+.risk-box .x small{font-size:11.5px}
+.risk-on .risk-box{background:var(--risk-soft)}
+.risk-on .risk-box .x{color:var(--risk)}
+.risk-note{font-size:11.5px;color:var(--muted);margin-top:8px}
+.risk-note b{color:var(--ink)}
+.sl-sub{font-size:11.5px;color:var(--muted);margin-top:6px}
+
+/* グラフ */
+.seg{display:flex;background:#eef1f5;border-radius:10px;padding:3px;margin:10px 0 6px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.legend{display:flex;gap:14px;font-size:12px;font-weight:700;margin:4px 0 2px}
+.legend span{display:flex;align-items:center;gap:5px}
+.chart-box{position:relative;height:270px}
+.chart-cap{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.55}
+.chart-fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:var(--muted);padding:20px}
+
+/* 内訳 */
+table.bd{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.bd th,.bd td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.bd th:first-child,.bd td:first-child{text-align:left;white-space:normal;color:var(--muted);font-weight:500}
+.bd thead th{font-size:11.5px;font-weight:700}
+.bd thead th.b{color:var(--buy-d)} .bd thead th.r{color:var(--rent-d)}
+.bd tr.total td{font-weight:800;color:var(--ink);border-bottom:none}
+.bd tr.total td:first-child{color:var(--ink);font-weight:700}
+
+/* アコーディオン入力 */
+details.acc{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);margin-top:10px;overflow:hidden}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px;font-weight:700;font-size:15px;cursor:pointer;user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:14px;flex:none}
+details.acc.buy>summary .ic{background:var(--buy)} details.acc.rent>summary .ic{background:var(--rent)} details.acc.tool>summary .ic{background:var(--navy-2)}
+details.acc>summary .sm{font-size:11.5px;font-weight:500;color:var(--muted);display:block}
+details.acc>summary .chev{margin-left:auto;transition:transform .2s;color:var(--faint)}
+details.acc[open]>summary .chev{transform:rotate(180deg)}
+.acc-body{padding:0 16px 14px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.field label{font-size:13.5px;font-weight:600;line-height:1.4}
+.field label small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.inp{display:flex;align-items:center;gap:6px;flex:none}
+.inp input{width:104px;height:42px;border:1.5px solid #d7dce5;border-radius:10px;padding:0 10px;text-align:right;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:#fbfcfd;font-variant-numeric:tabular-nums}
+.inp input:focus{outline:none;border-color:var(--navy-2);background:#fff;box-shadow:0 0 0 3px rgba(43,59,96,.12)}
+details.buy .inp input:focus{border-color:var(--buy);box-shadow:0 0 0 3px rgba(47,111,219,.15)}
+details.rent .inp input:focus{border-color:var(--rent);box-shadow:0 0 0 3px rgba(19,144,106,.15)}
+.inp .u{font-size:11.5px;color:var(--muted);width:50px;line-height:1.25}
+.btns{display:grid;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;border:1.5px solid #d7dce5;background:#fff;font-weight:700;font-size:14px}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--risk);border-color:#f1c9c6}
+.btn:active{transform:scale(.99)}
+.small-note{font-size:11.5px;color:var(--muted);margin:10px 2px 0;line-height:1.6}
+.assume{font-size:12px;color:var(--ink);line-height:1.75;margin:0;padding-left:1.2em}
+.assume li{margin:3px 0}
+
+/* フッター免責 */
+footer{margin:22px 0 8px;font-size:10.5px;line-height:1.7;color:var(--muted)}
+.disc{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:7px 14px calc(7px + var(--safe-b))}
+.disc .in{max-width:480px;margin:0 auto;font-size:10px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.disc.open .in{-webkit-line-clamp:unset;display:block}
+.toast{position:fixed;left:50%;bottom:calc(76px + var(--safe-b));transform:translate(-50%,20px);background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:40;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 32 32 13l22 19v18a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M27 53V39h10v14" fill="none" stroke="#7fb2ff" stroke-width="5"/></svg>
+      イエくらべ<small>（仮）</small>
+    </div>
+    <div class="mini num" id="mini">計算中…</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. 結論ダッシュボード -->
+  <section class="card verdict" id="verdict" aria-live="polite">
+    <div class="eyebrow">35年後の判定</div>
+    <div class="who" id="vWho">—</div>
+    <div class="big num" id="vBig">—</div>
+    <div class="sub" id="vSub">35年後の純資産（手元に残る資産）の差</div>
+
+    <div class="duo">
+      <div class="side b">
+        <div class="lbl"><span class="dot b"></span>購入｜毎月の実質負担</div>
+        <div class="v num" id="mBuy">—</div>
+        <div class="s num" id="mBuySub">—</div>
+      </div>
+      <div class="side r">
+        <div class="lbl"><span class="dot r"></span>賃貸｜毎月の家賃</div>
+        <div class="v num" id="mRent">—</div>
+        <div class="s num" id="mRentSub">—</div>
+      </div>
+    </div>
+    <div class="gapline num" id="gapLine">—</div>
+
+    <div class="nw">
+      <div class="side b">
+        <div class="lbl">購入｜35年後の純資産</div>
+        <div class="v num" id="nwBuy">—</div>
+        <div class="s num" id="ncBuy">—</div>
+      </div>
+      <div class="side r">
+        <div class="lbl">賃貸＋NISA｜35年後の純資産</div>
+        <div class="v num" id="nwRent">—</div>
+        <div class="s num" id="ncRent">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. リスク検証スライダー -->
+  <section class="card">
+    <h2><span class="tag">検証</span>リスク検証スライダー</h2>
+    <div class="small-note" style="margin:0 0 4px">動かすと上の判定とグラフがすぐに変わります。</div>
+
+    <div class="slider" id="riskWrap">
+      <div class="sl-head">
+        <div class="sl-q">もし住宅ローン金利が上がったら</div>
+        <div class="sl-val num" style="color:var(--risk)" id="vRateUp">+0.0<small>%</small></div>
+      </div>
+      <input type="range" class="s-risk" id="rateUp" min="0" max="3" step="0.1" aria-label="金利の上昇幅">
+      <div class="ticks"><span>+0%</span><span>+1.5%</span><span>+3.0%</span></div>
+      <div class="risk-out">
+        <div class="risk-box"><div class="k">毎月の返済額</div><div class="x num" id="riskM">±0円</div></div>
+        <div class="risk-box"><div class="k">総返済額</div><div class="x num" id="riskT">±0万円</div></div>
+      </div>
+      <div class="risk-note num" id="riskNote">—</div>
+    </div>
+
+    <div class="slider">
+      <div class="sl-head">
+        <div class="sl-q">浮いたお金（頭金＋諸費用＋毎月の差額）をNISAで運用したら</div>
+        <div class="sl-val num" style="color:var(--rent-d)" id="vYield">3.0<small>%</small></div>
+      </div>
+      <input type="range" class="s-nisa" id="yield" min="0" max="8" step="0.5" aria-label="NISAの想定年利">
+      <div class="ticks"><span>0%</span><span>4%</span><span>8%</span></div>
+      <div class="sl-sub num" id="yieldSub">—</div>
+    </div>
+
+    <div class="slider">
+      <div class="sl-head">
+        <div class="sl-q">35年後の物件の売却価値が</div>
+        <div class="sl-val num" style="color:var(--buy-d)" id="vSale">1,000<small>万円</small></div>
+      </div>
+      <input type="range" class="s-sale" id="saleR" min="0" max="4000" step="10" aria-label="35年後の売却価値">
+      <div class="ticks"><span>0万円</span><span id="saleMid">—</span><span id="saleMax">—</span></div>
+      <div class="sl-sub num" id="saleSub">—</div>
+    </div>
+  </section>
+
+  <!-- 4. グラフ -->
+  <section class="card">
+    <h2>35年間の推移</h2>
+    <div class="seg" role="group" aria-label="グラフの表示切替">
+      <button type="button" data-mode="cost" aria-pressed="true">実質コスト</button>
+      <button type="button" data-mode="nw" aria-pressed="false">純資産</button>
+    </div>
+    <div class="legend"><span><i class="dot b"></i>購入</span><span><i class="dot r"></i>賃貸＋NISA</span></div>
+    <div class="chart-box">
+      <canvas id="chart" aria-label="購入と賃貸の推移グラフ" role="img"></canvas>
+      <div class="chart-fallback" id="chartFallback">グラフを読み込めませんでした。<br>通信環境をご確認のうえ再読み込みしてください。<br>（計算結果は上の数値でご確認いただけます）</div>
+    </div>
+    <div class="chart-cap" id="chartCap"></div>
+
+    <table class="bd num" aria-label="35年後の内訳">
+      <thead><tr><th>35年後の内訳</th><th class="b">購入</th><th class="r">賃貸＋NISA</th></tr></thead>
+      <tbody id="bdBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 3. 入力項目 -->
+  <section>
+    <div class="eyebrow" style="margin:6px 2px 0">条件を変更する</div>
+    <details class="acc buy">
+      <summary><span class="ic">買</span><span>購入の条件<span class="sm num" id="sumBuy">—</span></span><span class="chev">▼</span></summary>
+      <div class="acc-body" id="fBuy"></div>
+    </details>
+    <details class="acc rent">
+      <summary><span class="ic">借</span><span>賃貸の条件<span class="sm num" id="sumRent">—</span></span><span class="chev">▼</span></summary>
+      <div class="acc-body" id="fRent"></div>
+    </details>
+    <details class="acc tool">
+      <summary><span class="ic">i</span><span>計算の前提<span class="sm">何をどう計算しているか</span></span><span class="chev">▼</span></summary>
+      <div class="acc-body">
+        <ul class="assume">
+          <li>比較期間は35年。両者が毎月<b>同じ金額を家計から出す</b>前提で、住居費の安い側が差額をNISAで運用します。</li>
+          <li>賃貸側は、購入しなかった「頭金＋購入時諸費用」を初月に一括で運用に回します。</li>
+          <li>ローンは元利均等返済。金利上昇スライダーは<b>借入当初から全期間</b>その金利が続く想定です（5年ルール・125%ルールは考慮しません）。</li>
+          <li>購入側の純資産＝物件の価値−ローン残高＋運用残高。物件の価値は購入価格から35年後の売却価格まで直線的に下がる想定です。</li>
+          <li>実質コスト＝（住居費の総支出＋運用に回した元本）−資産残高。両者の家計からの総支出額は同じなので、実質コストの差と純資産の差は一致します。</li>
+          <li>運用は月次複利・非課税（NISA）。年間投資枠・生涯投資枠（1,800万円）の上限は考慮していません。</li>
+          <li>更新料は2年ごと（35年で17回）、引っ越し費用は35年間で均等に発生する想定です。</li>
+        </ul>
+      </div>
+    </details>
+    <details class="acc tool">
+      <summary><span class="ic">⇅</span><span>データの保存・リセット<span class="sm">入力内容はこの端末に自動保存されます</span></span><span class="chev">▼</span></summary>
+      <div class="acc-body">
+        <div class="btns">
+          <button class="btn primary" type="button" id="btnExport">バックアップを書き出す（JSON）</button>
+          <button class="btn" type="button" id="btnImport">バックアップを読み込む</button>
+          <button class="btn danger" type="button" id="btnReset">初期データにリセット</button>
+        </div>
+        <input type="file" id="fileIn" accept="application/json,.json" hidden>
+        <p class="small-note">登録は不要です。データはこのブラウザ内（localStorage）だけに保存され、外部へ送信されることはありません。機種変更やブラウザのデータ削除の前にバックアップを書き出してください。</p>
+      </div>
+    </details>
+  </section>
+
+  <footer id="footDisc"></footer>
+</main>
+
+<div class="disc" id="disc" title="タップで全文表示"><div class="in" id="discIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 計算ロジック（CALC-START） ===== */
+const MAN = 10000, YEARS = 35, MONTHS = YEARS * 12;
+
+const DEFAULTS = {
+  price: 4000, down: 200, fees: 250, term: 35, rate: 0.6,
+  maint: 2.5, tax: 12, sale: 1000,
+  rent: 11, renewal: 1, moving: 60,
+  rateUp: 0, yield: 3
+};
+
+function pmt(L, ratePct, years) {
+  const n = Math.round(years * 12), r = ratePct / 100 / 12;
+  if (L <= 0 || n <= 0) return 0;
+  if (r === 0) return L / n;
+  return L * r / (1 - Math.pow(1 + r, -n));
+}
+
+function simulate(s) {
+  const P = s.price * MAN;
+  const D = Math.min(s.down, s.price) * MAN;
+  const F = s.fees * MAN;
+  const L = Math.max(0, P - D);
+  const rate = s.rate + s.rateUp;
+  const n = Math.min(Math.round(s.term * 12), MONTHS);
+  const r = rate / 100 / 12;
+  const pay = pmt(L, rate, s.term);
+  const maint = s.maint * MAN, taxM = s.tax * MAN / 12;
+  const rent = s.rent * MAN, renewal = rent * s.renewal, movM = s.moving * MAN / MONTHS;
+  const S = s.sale * MAN;
+  const i = Math.pow(1 + s.yield / 100, 1 / 12) - 1;
+
+  let bal = L, buyInv = 0, rentInv = D + F, buyContrib = 0, rentContrib = D + F;
+  let buySpend = D + F, rentSpend = 0, totalPay = 0, renewCount = 0;
+  const years = [];
+  const record = t => {
+    const home = P + (S - P) * t / YEARS;
+    const buyNW = home - bal + buyInv, rentNW = rentInv;
+    years.push({
+      t, buyNW, rentNW,
+      buyCost: buySpend + buyContrib - buyNW,
+      rentCost: rentSpend + rentContrib - rentNW
+    });
+  };
+  record(0);
+  for (let m = 1; m <= MONTHS; m++) {
+    buyInv *= 1 + i; rentInv *= 1 + i;
+    let p = 0;
+    if (m <= n && bal > 0) {
+      const interest = bal * r;
+      p = Math.min(pay, bal + interest);
+      bal = bal + interest - p;
+      if (bal < 0.5) bal = 0;
+    }
+    totalPay += p;
+    const bc = p + maint + taxM;
+    const isRenew = m % 24 === 0 && m < MONTHS;
+    if (isRenew) renewCount++;
+    const rc = rent + movM + (isRenew ? renewal : 0);
+    buySpend += bc; rentSpend += rc;
+    const d = bc - rc;
+    if (d > 0) { rentInv += d; rentContrib += d; } else { buyInv -= d; buyContrib -= d; }
+    if (m % 12 === 0) record(m / 12);
+  }
+  const f = years[YEARS];
+  return {
+    L, pay, rate, totalPay, maint, taxM, rent, renewal, renewCount,
+    monthlyBuy: pay + maint + taxM,
+    buySpend, rentSpend, buyContrib, rentContrib, buyInv, rentInv, bal, S,
+    years, final: f,
+    diff: f.rentNW - f.buyNW // >0 なら賃貸＋NISAが有利
+  };
+}
+/* ===== CALC-END ===== */
+
+/* ===== UI ===== */
+const STORE_KEY = 'iekurabe_v1';
+const FIELDS = [
+  { k:'price',  g:'buy',  label:'物件価格', unit:'万円', step:10, min:0, max:50000 },
+  { k:'down',   g:'buy',  label:'頭金', unit:'万円', step:10, min:0, max:50000 },
+  { k:'fees',   g:'buy',  label:'購入時諸費用', hint:'仲介手数料・登記・ローン手数料など', unit:'万円', step:10, min:0, max:5000 },
+  { k:'term',   g:'buy',  label:'借入期間', hint:'最長35年', unit:'年', step:1, min:1, max:35 },
+  { k:'rate',   g:'buy',  label:'初期金利', hint:'変動金利の現在の適用金利', unit:'%', step:0.05, min:0, max:10 },
+  { k:'maint',  g:'buy',  label:'維持費・管理費／修繕積立', hint:'戸建ては修繕の積立額', unit:'万円/月', step:0.1, min:0, max:100 },
+  { k:'tax',    g:'buy',  label:'固定資産税', hint:'都市計画税を含む年額', unit:'万円/年', step:1, min:0, max:500 },
+  { k:'sale',   g:'buy',  label:'35年後の想定売却価格', hint:'スライダーと連動', unit:'万円', step:10, min:0, max:50000 },
+  { k:'rent',   g:'rent', label:'家賃・共益費', unit:'万円/月', step:0.1, min:0, max:200 },
+  { k:'renewal',g:'rent', label:'更新料（2年ごと）', hint:'家賃の何ヶ月分か', unit:'ヶ月分', step:0.5, min:0, max:6 },
+  { k:'moving', g:'rent', label:'35年間の引っ越し費用合計', unit:'万円', step:5, min:0, max:3000 }
+];
+const DISCLAIMER = '※本ツールは入力値に基づく簡易シミュレーションであり、将来の金利・物件価格・運用成果を保証するものではありません。住宅ローン控除・団信の保障価値・インフレ・売却時の諸費用や税金等は厳密には考慮していません。最終的な住宅・投資判断は自己責任でお願いいたします。';
+
+let state = load();
+let chart = null, chartMode = 'cost';
+const $ = id => document.getElementById(id);
+
+function clampNum(v, min, max) { return Math.min(max, Math.max(min, v)); }
+function sanitize(obj) {
+  const out = { ...DEFAULTS };
+  if (obj && typeof obj === 'object') {
+    for (const k of Object.keys(DEFAULTS)) {
+      const v = Number(obj[k]);
+      if (obj[k] !== '' && obj[k] !== null && Number.isFinite(v)) out[k] = v;
+    }
+  }
+  FIELDS.forEach(f => out[f.k] = clampNum(out[f.k], f.min, f.max));
+  out.rateUp = Math.round(clampNum(out.rateUp, 0, 3) * 10) / 10;
+  out.yield = Math.round(clampNum(out.yield, 0, 8) * 2) / 2;
+  if (out.down > out.price) out.down = out.price;
+  return out;
+}
+function load() {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return sanitize(JSON.parse(raw)); } catch (e) {}
+  return { ...DEFAULTS };
+}
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }, 250);
+}
+
+const fmtInt = n => Math.round(n).toLocaleString('ja-JP');
+const yen = n => fmtInt(n) + '円';
+const manRound = n => Math.round(n / MAN);
+const man = n => fmtInt(n / MAN) + '万円';
+const manSigned = n => (n >= 0 ? '+' : '−') + fmtInt(Math.abs(n) / MAN) + '万円';
+function manBig(n) { // 1億以上は「億」表記
+  const v = Math.round(Math.abs(n) / MAN);
+  if (v >= 10000) { const oku = Math.floor(v / 10000), rest = v % 10000; return oku + '億' + (rest ? fmtInt(rest) : '') + '万円'; }
+  return fmtInt(v) + '万円';
+}
+
+/* 入力欄の生成 */
+function buildFields() {
+  FIELDS.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'field';
+    row.innerHTML =
+      `<label for="in_${f.k}">${f.label}${f.hint ? `<small>${f.hint}</small>` : ''}</label>
+       <div class="inp"><input id="in_${f.k}" type="number" inputmode="decimal" step="${f.step}" min="${f.min}" max="${f.max}"><span class="u">${f.unit}</span></div>`;
+    $(f.g === 'buy' ? 'fBuy' : 'fRent').appendChild(row);
+    const el = row.querySelector('input');
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      if (!Number.isFinite(v)) return;
+      state[f.k] = clampNum(v, f.min, f.max);
+      if (f.k === 'price' && state.down > state.price) state.down = state.price;
+      render({ fromInput: f.k });
+    });
+    el.addEventListener('change', () => { syncInputs(); });
+    el.addEventListener('focus', () => setTimeout(() => el.select(), 0));
+  });
+}
+function syncInputs(except) {
+  FIELDS.forEach(f => {
+    if (f.k === except) return;
+    const el = $('in_' + f.k);
+    const v = Math.round(state[f.k] * 1000) / 1000;
+    if (el && String(el.value) !== String(v)) el.value = v;
+  });
+}
+function setRangeFill(el) {
+  const p = (el.value - el.min) / (el.max - el.min) * 100;
+  el.style.setProperty('--p', (isFinite(p) ? p : 0) + '%');
+}
+function syncSliders() {
+  $('rateUp').value = state.rateUp;
+  $('yield').value = state.yield;
+  const sr = $('saleR');
+  sr.max = Math.max(10, state.price);
+  sr.value = Math.min(state.sale, state.price);
+  $('saleMid').textContent = fmtInt(state.price / 2) + '万円';
+  $('saleMax').textContent = fmtInt(state.price) + '万円';
+  ['rateUp', 'yield', 'saleR'].forEach(id => setRangeFill($(id)));
+}
+
+/* 描画 */
+function render(opts = {}) {
+  const R = simulate(state);
+  const base = simulate({ ...state, rateUp: 0 });
+  const f = R.final, diff = R.diff, absd = Math.abs(diff);
+
+  // 判定
+  const v = $('verdict'), mini = $('mini');
+  v.classList.remove('buy', 'rent'); mini.classList.remove('buy', 'rent');
+  if (absd < 10 * MAN) {
+    $('vWho').textContent = '購入と賃貸＋NISAは';
+    $('vBig').innerHTML = 'ほぼ互角';
+    mini.textContent = 'ほぼ互角';
+  } else if (diff > 0) {
+    v.classList.add('rent'); mini.classList.add('rent');
+    $('vWho').textContent = '賃貸＋NISA の方が';
+    $('vBig').innerHTML = '約' + manBig(diff).replace(/万円$/, '') + '<small>万円 お得！</small>';
+    mini.textContent = '賃貸＋NISAが ' + manBig(diff) + ' 有利';
+  } else {
+    v.classList.add('buy'); mini.classList.add('buy');
+    $('vWho').textContent = '購入 の方が';
+    $('vBig').innerHTML = '約' + manBig(diff).replace(/万円$/, '') + '<small>万円 お得！</small>';
+    mini.textContent = '購入が ' + manBig(diff) + ' 有利';
+  }
+  $('vSub').textContent = '35年後の純資産（手元に残る資産）の差' + (state.rateUp > 0 ? `｜金利+${state.rateUp.toFixed(1)}%で試算中` : '');
+
+  // 月額比較
+  $('mBuy').innerHTML = fmtInt(R.monthlyBuy) + '<small>円</small>';
+  $('mBuySub').innerHTML = `返済 ${yen(R.pay)}<br>維持費 ${yen(R.maint)}<br>固定資産税 ${yen(R.taxM)}`;
+  $('mRent').innerHTML = fmtInt(R.rent) + '<small>円</small>';
+  $('mRentSub').innerHTML = `更新料 ${man(R.renewal)}（2年ごと）<br>引っ越し 35年で${man(state.moving * MAN)}<br>初期の運用元本 ${man(Math.min(state.down, state.price) * MAN + state.fees * MAN)}`;
+  const md = R.monthlyBuy - R.rent;
+  $('gapLine').innerHTML = Math.abs(md) < 1
+    ? '毎月の負担はほぼ同じです。'
+    : md > 0
+      ? `毎月 <b style="color:var(--rent-d)">${yen(md)}</b> 賃貸の方が安く、この差額をNISAで運用します。`
+      : `毎月 <b style="color:var(--buy-d)">${yen(-md)}</b> 購入の方が安く、この差額をNISAで運用します。`;
+
+  $('nwBuy').textContent = manBig(f.buyNW).replace('万円', '') + '万円';
+  $('nwRent').textContent = manBig(f.rentNW).replace('万円', '') + '万円';
+  $('ncBuy').textContent = '実質コスト ' + man(f.buyCost);
+  $('ncRent').textContent = '実質コスト ' + man(f.rentCost);
+
+  // 金利リスク
+  const dM = R.pay - base.pay, dT = R.totalPay - base.totalPay;
+  $('vRateUp').innerHTML = '+' + state.rateUp.toFixed(1) + '<small>%</small>';
+  $('riskWrap').classList.toggle('risk-on', state.rateUp > 0);
+  $('riskM').innerHTML = state.rateUp > 0 ? '+' + fmtInt(dM) + '<small>円増</small>' : '±0<small>円</small>';
+  $('riskT').innerHTML = state.rateUp > 0 ? '+' + fmtInt(dT / MAN) + '<small>万円増</small>' : '±0<small>万円</small>';
+  $('riskNote').innerHTML = `適用金利 <b>${state.rate.toFixed(2)}%</b> → <b>${R.rate.toFixed(2)}%</b>｜借入額 ${man(R.L)}・${state.term}年｜総返済額 ${man(R.totalPay)}`;
+
+  // NISA
+  $('vYield').innerHTML = state.yield.toFixed(1) + '<small>%</small>';
+  $('yieldSub').textContent = `賃貸側：元本 ${man(R.rentContrib)} → ${man(R.rentInv)}　／　購入側：元本 ${man(R.buyContrib)} → ${man(R.buyInv)}`;
+
+  // 売却価値
+  $('vSale').innerHTML = fmtInt(state.sale) + '<small>万円</small>';
+  const pct = state.price > 0 ? Math.round(state.sale / state.price * 100) : 0;
+  $('saleSub').textContent = `物件価格の ${pct}%｜35年後のローン残高 ${man(R.bal)}`;
+
+  // 内訳
+  const rows = [
+    ['住居費の総支出<br><small>頭金・諸費用・返済・維持費・税／家賃・更新料・引越</small>', R.buySpend, R.rentSpend],
+    ['運用に回した元本', R.buyContrib, R.rentContrib],
+    ['物件の売却価値', R.S, 0],
+    ['ローン残高', -R.bal, 0],
+    ['NISA運用残高', R.buyInv, R.rentInv],
+    ['35年後の純資産', f.buyNW, f.rentNW],
+  ];
+  $('bdBody').innerHTML = rows.map(r =>
+    `<tr><td>${r[0]}</td><td>${r[1] === 0 && r[0].startsWith('ローン') ? '0万円' : man(r[1])}</td><td>${r[2] === 0 ? '—' : man(r[2])}</td></tr>`
+  ).join('') +
+  `<tr class="total"><td>実質コスト<br><small style="font-weight:400;color:var(--muted)">（総支出＋元本）−純資産</small></td><td style="color:var(--buy-d)">${man(f.buyCost)}</td><td style="color:var(--rent-d)">${man(f.rentCost)}</td></tr>`;
+
+  // サマリ
+  $('sumBuy').textContent = `${fmtInt(state.price)}万円・頭金${fmtInt(state.down)}万円・${state.rate}%・${state.term}年`;
+  $('sumRent').textContent = `家賃${state.rent}万円・更新${state.renewal}ヶ月分・引越${fmtInt(state.moving)}万円`;
+
+  syncInputs(opts.fromInput);
+  syncSliders();
+  drawChart(R, opts.fromSlider);
+  save();
+}
+
+/* グラフ */
+function drawChart(R, quiet) {
+  const cap = $('chartCap');
+  cap.textContent = chartMode === 'cost'
+    ? '実質コスト＝（住居費の総支出＋運用元本）−資産残高。線が低いほど有利です。'
+    : '純資産＝購入：物件価値−ローン残高＋運用残高／賃貸：運用残高。線が高いほど有利です。';
+  if (typeof Chart === 'undefined') return;
+  const labels = R.years.map(y => y.t === 0 ? '開始' : y.t + '年');
+  const kB = chartMode === 'cost' ? 'buyCost' : 'buyNW';
+  const kR = chartMode === 'cost' ? 'rentCost' : 'rentNW';
+  const dB = R.years.map(y => Math.round(y[kB] / MAN));
+  const dR = R.years.map(y => Math.round(y[kR] / MAN));
+  if (!chart) {
+    const ctx = $('chart').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label:'購入', data:dB, borderColor:'#2f6fdb', backgroundColor:'rgba(47,111,219,.08)', borderWidth:2.5, pointRadius:0, pointHoverRadius:4, tension:.25, fill:false },
+        { label:'賃貸＋NISA', data:dR, borderColor:'#13906a', backgroundColor:'rgba(19,144,106,.08)', borderWidth:2.5, pointRadius:0, pointHoverRadius:4, tension:.25, fill:false }
+      ]},
+      options: {
+        responsive:true, maintainAspectRatio:false, animation:{ duration:350 },
+        interaction:{ mode:'index', intersect:false },
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'#16233f', padding:10, titleFont:{ weight:'700' }, bodyFont:{ size:12 },
+            callbacks:{ label: c => ` ${c.dataset.label}：${c.parsed.y.toLocaleString('ja-JP')}万円` }
+          }
+        },
+        scales:{
+          x:{ grid:{ display:false }, ticks:{ color:'#9aa3b3', font:{ size:10 }, maxRotation:0, autoSkip:false,
+              callback:(v, i) => (i % 5 === 0 ? labels[i] : '') } },
+          y:{ grid:{ color:'#eef1f5' }, border:{ display:false },
+              ticks:{ color:'#9aa3b3', font:{ size:10 }, maxTicksLimit:6, callback:v => v.toLocaleString('ja-JP') + '万' } }
+        }
+      }
+    });
+  } else {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = dB;
+    chart.data.datasets[1].data = dR;
+    chart.update(quiet ? 'none' : undefined);
+  }
+}
+
+/* イベント */
+function bindSliders() {
+  $('rateUp').addEventListener('input', e => { state.rateUp = +e.target.value; render({ fromSlider:true }); });
+  $('yield').addEventListener('input', e => { state.yield = +e.target.value; render({ fromSlider:true }); });
+  $('saleR').addEventListener('input', e => { state.sale = +e.target.value; render({ fromSlider:true }); });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    chartMode = b.dataset.mode;
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  }));
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function bindTools() {
+  $('btnExport').addEventListener('click', () => {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    const payload = { app:'iekurabe', version:1, exportedAt:d.toISOString(), data:state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `iekurabe-backup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('バックアップを書き出しました');
+  });
+  $('btnImport').addEventListener('click', () => $('fileIn').click());
+  $('fileIn').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(rd.result);
+        const data = j && j.data ? j.data : j;
+        if (!data || typeof data !== 'object' || !('price' in data)) throw new Error('format');
+        state = sanitize(data); render(); toast('バックアップを読み込みました');
+      } catch (err) { toast('読み込めないファイルです'); }
+      e.target.value = '';
+    };
+    rd.readAsText(file);
+  });
+  $('btnReset').addEventListener('click', () => {
+    if (!confirm('入力内容をすべて初期データに戻します。よろしいですか？')) return;
+    state = { ...DEFAULTS }; render(); toast('初期データに戻しました');
+  });
+  $('disc').addEventListener('click', () => $('disc').classList.toggle('open'));
+}
+
+/* 起動 */
+$('discIn').textContent = DISCLAIMER;
+$('footDisc').textContent = DISCLAIMER;
+buildFields();
+bindSliders();
+bindTools();
+render();
+window.addEventListener('load', () => {
+  if (typeof Chart === 'undefined') { $('chartFallback').style.display = 'flex'; return; }
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  render();
+});
+</script>
+</body>
+</html>
